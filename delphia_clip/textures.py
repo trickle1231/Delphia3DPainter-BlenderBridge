@@ -9,6 +9,8 @@ import bpy
 from .material_nodes import node_tree, restore_pre_node_material, node_usage_state
 
 PREFIX = 'DELPHIA_TEXTURE_CLIP_V1\n'
+MAX_IMAGE_BYTES = 512 * 1024 * 1024
+MAX_TRANSFER_BYTES = 1024 * 1024 * 1024
 
 
 def _node_position(node):
@@ -146,11 +148,15 @@ def _apply_textures(text, replaced, progress=None):
             if Path(name).name != name or not name.endswith('.png'):
                 raise ValueError('Invalid image filename')
             path = root / name
-            if path.is_symlink() or path.resolve().parent != root.resolve() or path.stat().st_size > 512*1024*1024:
+            if path.is_symlink() or path.resolve().parent != root.resolve() or path.stat().st_size > MAX_IMAGE_BYTES:
                 raise ValueError('Invalid image path or size')
-            data = path.read_bytes()
+            remaining = min(MAX_IMAGE_BYTES, MAX_TRANSFER_BYTES - total_bytes)
+            with path.open('rb') as stream:
+                data = stream.read(remaining + 1)
+            if len(data) > remaining:
+                raise ValueError('Texture transfer exceeds the memory safety limit')
             total_bytes += len(data)
-            if total_bytes > 1024*1024*1024:
+            if total_bytes > MAX_TRANSFER_BYTES:
                 raise ValueError('Texture transfer exceeds the memory safety limit')
             if not data.startswith(b'\x89PNG\r\n\x1a\n') or hashlib.sha256(data).hexdigest() != info['sha256']:
                 raise ValueError('Texture transfer is missing or changed; send again')

@@ -212,8 +212,18 @@ class DELPHIA_OT_mapping(bpy.types.Operator):
                                                  context.window_manager.progress_update)
             finally:
                 context.window_manager.progress_end()
-            remember_mapping(self.rows, sources, context.scene)
-            removed = remove_replaced_packed(replaced) if self.remove_replaced else 0
+            # Texture application has committed. Do not report CANCELLED (and
+            # lose the undo step) if optional follow-up work fails afterwards.
+            try:
+                remember_mapping(self.rows, sources, context.scene)
+            except Exception as exc:
+                self.report({'WARNING'}, bpy.app.translations.pgettext_iface('Textures updated, but mapping could not be saved: %s') % str(exc))
+            removed = 0
+            if self.remove_replaced:
+                try:
+                    removed = remove_replaced_packed(replaced)
+                except Exception as exc:
+                    self.report({'WARNING'}, bpy.app.translations.pgettext_iface('Textures updated, but image cleanup failed: %s') % str(exc))
             self.report({'INFO'}, 'Updated %d channels; %d unassigned' % (applied, sum(not r.material for r in self.rows)))
             if removed:
                 self.report({'INFO'}, 'Removed %d unused packed images. Source files were not deleted.' % removed)

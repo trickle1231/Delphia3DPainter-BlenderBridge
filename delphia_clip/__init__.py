@@ -152,6 +152,16 @@ def menu(self, context):
     self.layout.operator(DELPHIA_OT_copy.bl_idname, icon='COPYDOWN')
 
 
+_POSE_TRANSLATIONS['ko_KR'].update({
+    ('*', 'Textures updated, but mapping could not be saved: %s'): '텍스처는 갱신했지만 매핑을 저장하지 못했습니다: %s',
+    ('*', 'Textures updated, but image cleanup failed: %s'): '텍스처는 갱신했지만 이미지 정리에 실패했습니다: %s',
+})
+_POSE_TRANSLATIONS['ja_JP'].update({
+    ('*', 'Textures updated, but mapping could not be saved: %s'): 'テクスチャは更新されましたが、マッピングを保存できませんでした: %s',
+    ('*', 'Textures updated, but image cleanup failed: %s'): 'テクスチャは更新されましたが、画像の整理に失敗しました: %s',
+})
+
+
 def register():
     bpy.app.translations.register(__name__, _POSE_TRANSLATIONS)
     bpy.utils.register_class(DELPHIA_OT_help)
